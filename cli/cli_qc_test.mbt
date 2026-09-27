@@ -76,7 +76,7 @@ fn eq_strings(a : Array[String], b : Array[String]) -> Bool {
 test "qc: parse_int round-trips rendered non-negative int" {
   @qc.check(
     (g : GenNonNegInt) => {
-      match parse_int("\{g.value}") {
+      match @cli.parse_int("\{g.value}") {
         Some(v) => v == g.value
         None => false
       }
@@ -88,7 +88,7 @@ test "qc: parse_int round-trips rendered non-negative int" {
 ///|
 test "qc: split_comma_list round-trips comma-joined tokens" {
   @qc.check(
-    (g : GenCommaList) => eq_strings(split_comma_list(g.render()), g.items),
+    (g : GenCommaList) => eq_strings(@cli.split_comma_list(g.render()), g.items),
     counterexample_context=g => g.render(),
   )
 }

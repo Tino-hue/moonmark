@@ -42,8 +42,8 @@ impl @qc.Shrink for GenVersion
 ///|
 /// 说明：_test.mbt 为黑盒测试，pub struct 对包外只读、不可字面量构造，
 /// 故经 pub API parse_version 转换；渲染产物必然合法，Err 分支不可达。
-fn GenVersion::to_version(self : GenVersion) -> Version {
-  match parse_version(self.render()) {
+fn GenVersion::to_version(self : GenVersion) -> @analyze.Version {
+  match @analyze.parse_version(self.render()) {
     Ok(v) => v
     Err(_) => panic()
   }
@@ -73,7 +73,7 @@ test "qc: compare is reflexive" {
   @qc.check(
     (g : GenVersion) => {
       let v = g.to_version()
-      compare(v, v) == 0
+      @analyze.compare(v, v) == 0
     },
     counterexample_context=g => g.render(),
   )
@@ -85,7 +85,7 @@ test "qc: compare is antisymmetric" {
     (pair : (GenVersion, GenVersion)) => {
       let v1 = pair.0.to_version()
       let v2 = pair.1.to_version()
-      compare(v1, v2) == -compare(v2, v1)
+      @analyze.compare(v1, v2) == -@analyze.compare(v2, v1)
     },
     counterexample_context=render_pair,
   )
@@ -98,8 +98,8 @@ test "qc: compare is transitive" {
       let v1 = triple.0.to_version()
       let v2 = triple.1.to_version()
       let v3 = triple.2.to_version()
-      if compare(v1, v2) < 0 && compare(v2, v3) < 0 {
-        compare(v1, v3) < 0
+      if @analyze.compare(v1, v2) < 0 && @analyze.compare(v2, v3) < 0 {
+        @analyze.compare(v1, v3) < 0
       } else {
         true
       }
@@ -112,7 +112,7 @@ test "qc: compare is transitive" {
 test "qc: parse(render(v)) round-trips all fields" {
   @qc.check(
     (g : GenVersion) => {
-      match parse_version(g.render()) {
+      match @analyze.parse_version(g.render()) {
         Ok(v) =>
           v.major == g.major &&
           v.minor == g.minor &&
@@ -142,7 +142,7 @@ test "qc: caret constraint iff spec" {
           (v.minor == base.minor && v.patch >= base.patch)
         )
       }
-      satisfies(v, "^\{pair.1.render()}") == expected
+      @analyze.satisfies(v, "^\{pair.1.render()}") == expected
     },
     counterexample_context=render_pair,
   )
@@ -155,7 +155,7 @@ test "qc: tilde constraint iff spec" {
     (pair : (GenVersion, GenVersion)) => {
       let v = pair.0.to_version()
       let base = pair.1.to_version()
-      satisfies(v, "~\{pair.1.render()}") ==
+      @analyze.satisfies(v, "~\{pair.1.render()}") ==
       (v.major == base.major && v.minor == base.minor && v.patch >= base.patch)
     },
     counterexample_context=render_pair,
@@ -168,7 +168,8 @@ test "qc: exact constraint iff compare equal" {
     (pair : (GenVersion, GenVersion)) => {
       let v = pair.0.to_version()
       let base = pair.1.to_version()
-      satisfies(v, "=\{pair.1.render()}") == (compare(v, base) == 0)
+      @analyze.satisfies(v, "=\{pair.1.render()}") ==
+      (@analyze.compare(v, base) == 0)
     },
     counterexample_context=render_pair,
   )
@@ -180,7 +181,8 @@ test "qc: >= constraint iff compare greater or equal" {
     (pair : (GenVersion, GenVersion)) => {
       let v = pair.0.to_version()
       let base = pair.1.to_version()
-      satisfies(v, ">=\{pair.1.render()}") == (compare(v, base) >= 0)
+      @analyze.satisfies(v, ">=\{pair.1.render()}") ==
+      (@analyze.compare(v, base) >= 0)
     },
     counterexample_context=render_pair,
   )

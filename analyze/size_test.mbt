@@ -4,7 +4,7 @@ test "single node transitive size" {
   graph.add_node("root", "1.0.0", 0)
 
   let self_sizes = { "root@1.0.0": 100 }
-  let trans = calculate_transitive_sizes(graph, self_sizes)
+  let trans = @analyze.calculate_transitive_sizes(graph, self_sizes)
 
   let root_size = match trans.get("root@1.0.0") {
     Some(s) => s
@@ -24,7 +24,7 @@ test "chain transitive size" {
   graph.add_edge("b", "1.0.0", "c", "1.0.0")
 
   let self_sizes = { "a@1.0.0": 100, "b@1.0.0": 200, "c@1.0.0": 300 }
-  let trans = calculate_transitive_sizes(graph, self_sizes)
+  let trans = @analyze.calculate_transitive_sizes(graph, self_sizes)
 
   let c_size = match trans.get("c@1.0.0") {
     Some(s) => s
@@ -54,7 +54,7 @@ test "fork transitive size" {
   graph.add_edge("root", "1.0.0", "b", "1.0.0")
 
   let self_sizes = { "root@1.0.0": 50, "a@1.0.0": 100, "b@1.0.0": 200 }
-  let trans = calculate_transitive_sizes(graph, self_sizes)
+  let trans = @analyze.calculate_transitive_sizes(graph, self_sizes)
 
   let root_size = match trans.get("root@1.0.0") {
     Some(s) => s
@@ -85,7 +85,7 @@ test "find size offenders" {
 
   let self_sizes = { "root@1.0.0": 50, "a@1.0.0": 100, "b@1.0.0": 200 }
 
-  let offenders = find_size_offenders(graph, self_sizes, 2)
+  let offenders = @analyze.find_size_offenders(graph, self_sizes, 2)
   inspect(offenders.length(), content="2")
   inspect(offenders[0].node_id, content="root@1.0.0")
   inspect(offenders[0].transitive_size, content="350")
@@ -95,26 +95,26 @@ test "find size offenders" {
 
 ///|
 test "format size bytes" {
-  inspect(format_size(512), content="512 B")
+  inspect(@analyze.format_size(512), content="512 B")
 }
 
 ///|
 test "format size kb" {
-  inspect(format_size(12 * 1024), content="12 KB")
+  inspect(@analyze.format_size(12 * 1024), content="12 KB")
 }
 
 ///|
 test "format size mb" {
-  inspect(format_size(3 * 1024 * 1024), content="3 MB")
+  inspect(@analyze.format_size(3 * 1024 * 1024), content="3 MB")
 }
 
 ///|
 test "render size report" {
-  let infos : Array[SizeInfo] = [
-    SizeInfo::new("root@1.0.0", 50, 350),
-    SizeInfo::new("b@1.0.0", 200, 200),
+  let infos : Array[@analyze.SizeInfo] = [
+    @analyze.SizeInfo::new("root@1.0.0", 50, 350),
+    @analyze.SizeInfo::new("b@1.0.0", 200, 200),
   ]
-  let report = render_size_report(infos)
+  let report = @analyze.render_size_report(infos)
   assert_true(report.contains("root@1.0.0: self 50 B / transitive 350 B"))
   assert_true(report.contains("b@1.0.0: self 200 B / transitive 200 B"))
 }

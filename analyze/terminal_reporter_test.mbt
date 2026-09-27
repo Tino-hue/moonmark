@@ -37,7 +37,7 @@ fn make_simple_graph(
 ///|
 test "terminal_report has all sections" {
   let graph = make_simple_graph("root", "1.0.0")
-  let score = HealthScore::new(
+  let score = @analyze.HealthScore::new(
     "root@1.0.0",
     90,
     freshness=90,
@@ -47,13 +47,13 @@ test "terminal_report has all sections" {
     activity=90,
   )
   let diag = warn_diag("LICENSE-001", "GPL-3.0 license", ["root@1.0.0"])
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
     health_scores=[score],
     overall_score=90,
     node_count=1,
   )
-  let s = render_terminal_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("MoonBit Depsight"))
   assert_true(s.contains("Dependency Health Report"))
@@ -77,8 +77,8 @@ test "terminal_report has all sections" {
 ///|
 test "terminal_report no diagnostics shows clean message" {
   let graph = make_simple_graph("pkg", "1.0.0")
-  let report = AnalysisReport::new(overall_score=100, node_count=1)
-  let s = render_terminal_report(report, graph, "pkg@1.0.0")
+  let report = @analyze.AnalysisReport::new(overall_score=100, node_count=1)
+  let s = @analyze.render_terminal_report(report, graph, "pkg@1.0.0")
 
   assert_true(s.contains("No diagnostics"))
   assert_true(s.contains("all clear"))
@@ -89,12 +89,12 @@ test "terminal_report no diagnostics shows clean message" {
 ///|
 test "terminal_report no health scores skips score table" {
   let graph = make_simple_graph("pkg", "1.0.0")
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[warn_diag("LICENSE-002", "missing", ["pkg@1.0.0"])],
     overall_score=90,
     node_count=1,
   )
-  let s = render_terminal_report(report, graph, "pkg@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "pkg@1.0.0")
 
   // 没有健康分数表的表头
   assert_true(!s.contains("Fresh"))
@@ -110,12 +110,12 @@ test "terminal_report no health scores skips score table" {
 test "terminal_report deprecated-001 shows DIR-API badge" {
   let graph = make_simple_graph("lib", "1.0.0")
   let diag = warn_diag("DEPRECATED-001", "old_fn is deprecated", ["lib@1.0.0"])
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
     overall_score=75,
     node_count=1,
   )
-  let s = render_terminal_report(report, graph, "lib@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "lib@1.0.0")
 
   assert_true(s.contains("DIR-API"))
   assert_true(s.contains("DEPRECATED-001"))
@@ -129,12 +129,12 @@ test "terminal_report deprecated-002 shows PROP badge and chain" {
   let diag = warn_diag("DEPRECATED-002", "indirectly exposes deprecated API", [
     "app@1.0.0", "mid@2.0.0", "old-lib@1.0.0",
   ])
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
     overall_score=70,
     node_count=1,
   )
-  let s = render_terminal_report(report, graph, "app@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "app@1.0.0")
 
   assert_true(s.contains("PROP"))
   assert_true(s.contains("DEPRECATED-002"))
@@ -155,12 +155,12 @@ test "terminal_report diagnostic summary counts" {
     warn_diag("DEPRECATED-001", "old", ["c@1.0.0"]),
     @report.Diagnostic::info("LICENSE-002", "missing", ["d@1.0.0"]),
   ]
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=diags,
     overall_score=50,
     node_count=4,
   )
-  let s = render_terminal_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "root@1.0.0")
 
   // Summary 行包含计数
   assert_true(s.contains("critical"))
@@ -174,16 +174,16 @@ test "terminal_report diagnostic summary counts" {
 test "terminal_report top size offenders table" {
   let graph = make_simple_graph("root", "1.0.0")
   let offenders = [
-    SizeInfo::new("big-lib@2.0.0", 5000, 15000),
-    SizeInfo::new("mid-lib@1.0.0", 3000, 8000),
-    SizeInfo::new("small@1.0.0", 1000, 1000),
+    @analyze.SizeInfo::new("big-lib@2.0.0", 5000, 15000),
+    @analyze.SizeInfo::new("mid-lib@1.0.0", 3000, 8000),
+    @analyze.SizeInfo::new("small@1.0.0", 1000, 1000),
   ]
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     overall_score=80,
     node_count=3,
     size_offenders_top5=offenders,
   )
-  let s = render_terminal_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("Top 5 Size Offenders"))
   assert_true(s.contains("Rank"))
@@ -201,12 +201,12 @@ test "terminal_report long diagnostic message is truncated" {
   // 构造一个 80 字符的超长消息（表的 msg 列宽 50，超过会截断）
   let long_msg = "this is a very very very very very very very very very long diagnostic message that should be truncated"
   let diag = warn_diag("LICENSE-001", long_msg, ["pkg@1.0.0"])
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
     overall_score=70,
     node_count=1,
   )
-  let s = render_terminal_report(report, graph, "pkg@1.0.0")
+  let s = @analyze.render_terminal_report(report, graph, "pkg@1.0.0")
 
   // 消息被截断，带省略号
   assert_true(s.contains("…"))
@@ -219,8 +219,8 @@ test "terminal_report long diagnostic message is truncated" {
 ///|
 test "terminal_report empty report" {
   let graph = @graph.DependencyGraph::new()
-  let report = AnalysisReport::new(overall_score=100, node_count=0)
-  let s = render_terminal_report(report, graph, "")
+  let report = @analyze.AnalysisReport::new(overall_score=100, node_count=0)
+  let s = @analyze.render_terminal_report(report, graph, "")
 
   assert_true(s.contains("MoonBit Depsight"))
   assert_true(s.contains("Nodes: 0"))

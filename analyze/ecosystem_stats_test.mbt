@@ -5,8 +5,8 @@
 
 // ---------- 辅助：构造最小的图 + 报告 + metas ----------
 
-fn make_empty_report() -> AnalysisReport {
-  AnalysisReport::new()
+fn make_empty_report() -> @analyze.AnalysisReport {
+  @analyze.AnalysisReport::new()
 }
 
 // ---------- 1. 空图零值 ----------
@@ -14,15 +14,15 @@ fn make_empty_report() -> AnalysisReport {
 ///|
 test "ecosystem_stats empty graph yields all zeros" {
   let graph = @graph.DependencyGraph::new()
-  let metas : Map[String, NodeMeta] = Map([])
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
   let report = make_empty_report()
-  let stats = calculate_ecosystem_stats(graph, report, metas, "")
+  let stats = @analyze.calculate_ecosystem_stats(graph, report, metas, "")
   inspect(stats.total_nodes, content="0")
   inspect(stats.total_unique_packages, content="0")
   inspect(stats.total_edges, content="0")
   inspect(stats.max_depth, content="0")
   // 空图 avg_depth 为 0.0（通过 JSON 渲染验证格式）
-  let json_empty = render_ecosystem_stats_json(stats)
+  let json_empty = @analyze.render_ecosystem_stats_json(stats)
   assert_true(json_empty.contains("\"avg_depth\":0.0"))
   inspect(stats.leaf_package_count, content="0")
   inspect(stats.cycle_detected, content="false")
@@ -44,16 +44,18 @@ test "ecosystem_stats chain graph 3 nodes depth 2" {
   graph.add_edge("root", "1.0.0", "a", "1.0.0")
   graph.add_edge("a", "1.0.0", "b", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
   let report = make_empty_report()
-  let stats = calculate_ecosystem_stats(graph, report, metas, "root@1.0.0")
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "root@1.0.0",
+  )
 
   inspect(stats.total_nodes, content="3")
   inspect(stats.total_unique_packages, content="3")
   inspect(stats.total_edges, content="2")
   inspect(stats.max_depth, content="2")
   // avg_depth 通过 JSON 渲染来验证（确保 format_double_1 的 1 位小数格式）
-  let json = render_ecosystem_stats_json(stats)
+  let json = @analyze.render_ecosystem_stats_json(stats)
   assert_true(json.contains("\"avg_depth\":1.0"))
   inspect(stats.leaf_package_count, content="1") // b 是叶子
   inspect(stats.root_id, content="root@1.0.0")
@@ -75,9 +77,11 @@ test "ecosystem_stats diamond graph most-depended by in-degree" {
   graph.add_edge("a", "1.0.0", "c", "1.0.0")
   graph.add_edge("b", "1.0.0", "c", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
   let report = make_empty_report()
-  let stats = calculate_ecosystem_stats(graph, report, metas, "root@1.0.0")
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "root@1.0.0",
+  )
 
   inspect(stats.total_nodes, content="4")
   inspect(stats.total_edges, content="4")
@@ -99,9 +103,11 @@ test "ecosystem_stats same name different versions dedup" {
   graph.add_edge("root", "1.0.0", "lib", "1.0.0")
   graph.add_edge("root", "1.0.0", "lib", "2.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
   let report = make_empty_report()
-  let stats = calculate_ecosystem_stats(graph, report, metas, "root@1.0.0")
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "root@1.0.0",
+  )
 
   inspect(stats.total_nodes, content="3") // 3 个 name@version 节点
   inspect(stats.total_unique_packages, content="2") // root + lib
@@ -118,17 +124,22 @@ test "ecosystem_stats health score buckets" {
   graph.add_node("d", "1.0.0", 0)
   graph.add_node("e", "1.0.0", 0)
 
-  let scores : Array[HealthScore] = [
-    HealthScore::new("a@1.0.0", 95), // ≥85 安全
-    HealthScore::new("b@1.0.0", 84), // 70-84 警戒
-    HealthScore::new("c@1.0.0", 70), // 70-84 警戒（边界）
-    HealthScore::new("d@1.0.0", 69), // <70 风险（边界）
-    HealthScore::new("e@1.0.0", 50), // <70 风险
+  let scores : Array[@analyze.HealthScore] = [
+    @analyze.HealthScore::new("a@1.0.0", 95), // ≥85 安全
+    @analyze.HealthScore::new("b@1.0.0", 84), // 70-84 警戒
+    @analyze.HealthScore::new("c@1.0.0", 70), // 70-84 警戒（边界）
+    @analyze.HealthScore::new("d@1.0.0", 69), // <70 风险（边界）
+    @analyze.HealthScore::new("e@1.0.0", 50), // <70 风险
   ]
-  let report = AnalysisReport::new(health_scores=scores, overall_score=80)
+  let report = @analyze.AnalysisReport::new(
+    health_scores=scores,
+    overall_score=80,
+  )
 
-  let metas : Map[String, NodeMeta] = Map([])
-  let stats = calculate_ecosystem_stats(graph, report, metas, "a@1.0.0")
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "a@1.0.0",
+  )
 
   inspect(stats.overall_health_score, content="80")
   // avg = (95+84+70+69+50)/5 = 368/5 = 73
@@ -147,15 +158,17 @@ test "ecosystem_stats license distribution and unknown" {
   graph.add_node("unknown-pkg", "1.0.0", 0)
   graph.add_node("no-meta-pkg", "1.0.0", 0)
 
-  let metas : Map[String, NodeMeta] = {
-    "mit-pkg@1.0.0": NodeMeta::new(license=Some("MIT")),
-    "apache-pkg@1.0.0": NodeMeta::new(license=Some("Apache-2.0")),
-    "unknown-pkg@1.0.0": NodeMeta::new(license=None),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "mit-pkg@1.0.0": @analyze.NodeMeta::new(license=Some("MIT")),
+    "apache-pkg@1.0.0": @analyze.NodeMeta::new(license=Some("Apache-2.0")),
+    "unknown-pkg@1.0.0": @analyze.NodeMeta::new(license=None),
     // no-meta-pkg 完全没有 meta 条目 → 应记为 Unknown
   }
 
   let report = make_empty_report()
-  let stats = calculate_ecosystem_stats(graph, report, metas, "mit-pkg@1.0.0")
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "mit-pkg@1.0.0",
+  )
 
   inspect(stats.license_species, content="3") // MIT + Apache-2.0 + Unknown
   // Unknown 应该有 2 个（unknown-pkg 的 None + no-meta-pkg 的缺失）
@@ -182,10 +195,12 @@ test "ecosystem_stats diagnostic level counting" {
     @report.Diagnostic::warning("DEPRECATED-001", "root@1.0.0", ["old"]),
     @report.Diagnostic::info("LICENSE-002", "root@1.0.0", ["missing"]),
   ]
-  let report = AnalysisReport::new(diagnostics~)
+  let report = @analyze.AnalysisReport::new(diagnostics~)
 
-  let metas : Map[String, NodeMeta] = Map([])
-  let stats = calculate_ecosystem_stats(graph, report, metas, "root@1.0.0")
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "root@1.0.0",
+  )
 
   inspect(stats.diagnostics_critical, content="1")
   inspect(stats.diagnostics_warning, content="2")
@@ -197,7 +212,7 @@ test "ecosystem_stats diagnostic level counting" {
 
 ///|
 test "ecosystem_stats json render has key fields" {
-  let stats = EcosystemStats::new(
+  let stats = @analyze.EcosystemStats::new(
     total_nodes=5,
     total_unique_packages=3,
     total_edges=4,
@@ -208,7 +223,7 @@ test "ecosystem_stats json render has key fields" {
     license_species=2,
     cycle_detected=true,
   )
-  let json = render_ecosystem_stats_json(stats)
+  let json = @analyze.render_ecosystem_stats_json(stats)
   assert_true(json.has_prefix("{"))
   assert_true(json.has_suffix("}"))
   assert_true(json.contains("\"total_nodes\":5"))
@@ -238,12 +253,14 @@ test "ecosystem_stats avg_depth rounding half up" {
   // total_depth = 0+1+1+2+3 = 7
   // avg = 7/5 = 1.4
 
-  let metas : Map[String, NodeMeta] = Map([])
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
   let report = make_empty_report()
-  let stats = calculate_ecosystem_stats(graph, report, metas, "a@1.0.0")
+  let stats = @analyze.calculate_ecosystem_stats(
+    graph, report, metas, "a@1.0.0",
+  )
 
   // 验证 JSON 里的 avg_depth 字段正确格式化
-  let json = render_ecosystem_stats_json(stats)
+  let json = @analyze.render_ecosystem_stats_json(stats)
   assert_true(json.contains("\"avg_depth\":1.4"))
 }
 
@@ -251,11 +268,11 @@ test "ecosystem_stats avg_depth rounding half up" {
 
 ///|
 test "ecosystem_stats json escapes special chars in root_id" {
-  let stats = EcosystemStats::new(
+  let stats = @analyze.EcosystemStats::new(
     root_id="test\"quote\\backslash\nnewline\ttab",
     total_nodes=1,
   )
-  let json = render_ecosystem_stats_json(stats)
+  let json = @analyze.render_ecosystem_stats_json(stats)
   assert_true(json.contains("test\\\"quote"))
   assert_true(json.contains("\\\\backslash"))
   assert_true(json.contains("\\nnewline"))
@@ -266,12 +283,12 @@ test "ecosystem_stats json escapes special chars in root_id" {
 
 ///|
 test "ecosystem_stats terminal render has table frame" {
-  let stats = EcosystemStats::new(
+  let stats = @analyze.EcosystemStats::new(
     total_nodes=1,
     total_unique_packages=1,
     root_id="root@1.0.0",
   )
-  let s = render_ecosystem_stats_terminal(stats)
+  let s = @analyze.render_ecosystem_stats_terminal(stats)
   assert_true(s.contains("Ecosystem Stats"))
   assert_true(s.contains("Overview"))
   assert_true(s.contains("Graph"))

@@ -9,7 +9,7 @@ test "unused detects declared but never imported dep" {
     "risky/used-lib": "1.0.0",
   }
   let used = ["risky/used-lib"]
-  let diags = unused_dep_diagnostics("root@1.0.0", declared, used)
+  let diags = @analyze.unused_dep_diagnostics("root@1.0.0", declared, used)
   assert_true(diags.length() == 1)
   assert_true(diags[0].code == "UNUSED-001")
   assert_true(diags[0].is_warning())
@@ -20,7 +20,7 @@ test "unused detects declared but never imported dep" {
 test "unused exact import marks dep as used" {
   let declared : Map[String, String] = { "moonbitlang/core": "0.1.0" }
   let used = ["moonbitlang/core"]
-  let diags = unused_dep_diagnostics("root@1.0.0", declared, used)
+  let diags = @analyze.unused_dep_diagnostics("root@1.0.0", declared, used)
   assert_true(diags.is_empty())
 }
 
@@ -28,7 +28,7 @@ test "unused exact import marks dep as used" {
 test "unused sub-package import marks parent dep as used" {
   let declared : Map[String, String] = { "moonbitlang/x": "0.2.0" }
   let used = ["moonbitlang/x/time"]
-  let diags = unused_dep_diagnostics("root@1.0.0", declared, used)
+  let diags = @analyze.unused_dep_diagnostics("root@1.0.0", declared, used)
   assert_true(diags.is_empty())
 }
 
@@ -36,6 +36,6 @@ test "unused sub-package import marks parent dep as used" {
 test "unused empty declared returns no diagnostics" {
   let declared : Map[String, String] = Map([])
   let used = ["anything/pkg"]
-  let diags = unused_dep_diagnostics("root@1.0.0", declared, used)
+  let diags = @analyze.unused_dep_diagnostics("root@1.0.0", declared, used)
   assert_true(diags.is_empty())
 }

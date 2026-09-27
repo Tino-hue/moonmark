@@ -19,8 +19,12 @@ fn make_report(
   diags : Array[@report.Diagnostic],
   score : Int,
   nodes : Int,
-) -> AnalysisReport {
-  AnalysisReport::new(diagnostics=diags, overall_score=score, node_count=nodes)
+) -> @analyze.AnalysisReport {
+  @analyze.AnalysisReport::new(
+    diagnostics=diags,
+    overall_score=score,
+    node_count=nodes,
+  )
 }
 
 // ---------- 1. 完全相同的报告 → 全部不变 ----------
@@ -30,7 +34,7 @@ test "diff identical reports all unchanged" {
   let d = diag("LICENSE-001", "GPL-3.0", ["pkg@1.0.0"])
   let current = make_report([d], 80, 5)
   let baseline = make_report([d], 80, 5)
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   inspect(diff.added.length(), content="0")
   inspect(diff.removed.length(), content="0")
@@ -47,7 +51,7 @@ test "diff added diagnostic" {
   let d2 = diag("DEPRECATED-001", "old_fn", ["b@1.0.0"])
   let current = make_report([d1, d2], 70, 5)
   let baseline = make_report([d1], 80, 5)
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   inspect(diff.added.length(), content="1")
   inspect(diff.removed.length(), content="0")
@@ -63,7 +67,7 @@ test "diff removed diagnostic (fixed)" {
   let d1 = diag("LICENSE-001", "GPL", ["a@1.0.0"])
   let current = make_report([], 95, 5)
   let baseline = make_report([d1], 70, 5)
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   inspect(diff.added.length(), content="0")
   inspect(diff.removed.length(), content="1")
@@ -80,7 +84,7 @@ test "diff both added and removed" {
   let d3 = diag("CYCLE-001", "cycle", ["c@1.0.0"])
   let current = make_report([d1, d2], 60, 6)
   let baseline = make_report([d1, d3], 75, 5)
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   inspect(diff.added.length(), content="1") // d2
   inspect(diff.removed.length(), content="1") // d3
@@ -100,7 +104,7 @@ test "diff matches by code plus multi-segment path" {
   let d2 = diag("DEPRECATED-002", "direct", ["root@1.0.0", "lib@1.0.0"])
   let current = make_report([d1, d2], 50, 4)
   let baseline = make_report([d1], 60, 3)
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   // d1 不变，d2 是新增
   inspect(diff.added.length(), content="1")
@@ -113,7 +117,7 @@ test "diff matches by code plus multi-segment path" {
 test "diff both empty reports" {
   let current = make_report([], 100, 0)
   let baseline = make_report([], 100, 0)
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   inspect(diff.added.length(), content="0")
   inspect(diff.removed.length(), content="0")
@@ -129,8 +133,8 @@ test "diff terminal render shows added section" {
   let d = diag("LICENSE-001", "GPL-3.0", ["pkg@1.0.0"])
   let current = make_report([d], 70, 3)
   let baseline = make_report([], 100, 2)
-  let diff = diff_reports(current, baseline)
-  let s = render_diff_terminal(diff)
+  let diff = @analyze.diff_reports(current, baseline)
+  let s = @analyze.render_diff_terminal(diff)
 
   assert_true(s.contains("Added (1)"))
   assert_true(s.contains("LICENSE-001"))
@@ -146,8 +150,8 @@ test "diff terminal render shows fixed section" {
   let d = diag("DEPRECATED-001", "old_fn", ["pkg@1.0.0"])
   let current = make_report([], 95, 3)
   let baseline = make_report([d], 70, 3)
-  let diff = diff_reports(current, baseline)
-  let s = render_diff_terminal(diff)
+  let diff = @analyze.diff_reports(current, baseline)
+  let s = @analyze.render_diff_terminal(diff)
 
   assert_true(s.contains("Fixed (1)"))
   assert_true(s.contains("-")) // 修复标记
@@ -160,8 +164,8 @@ test "diff terminal render shows fixed section" {
 test "diff terminal render no changes message" {
   let current = make_report([], 100, 5)
   let baseline = make_report([], 100, 5)
-  let diff = diff_reports(current, baseline)
-  let s = render_diff_terminal(diff)
+  let diff = @analyze.diff_reports(current, baseline)
+  let s = @analyze.render_diff_terminal(diff)
 
   assert_true(s.contains("No changes since baseline"))
 }
@@ -172,8 +176,8 @@ test "diff terminal render no changes message" {
 test "diff terminal render hides node count when zero" {
   let current = make_report([], 80, 5)
   let baseline = make_report([], 80, 5)
-  let diff = diff_reports(current, baseline)
-  let s = render_diff_terminal(diff)
+  let diff = @analyze.diff_reports(current, baseline)
+  let s = @analyze.render_diff_terminal(diff)
 
   // 节点数没变化 → 不显示 Node Count 行
   assert_true(!s.contains("Node Count"))
@@ -193,7 +197,7 @@ test "diff full scenario with mixed changes" {
   let current = make_report([a, d], 65, 8) // a 不变, d 新增, b 和 c 已修复
   let baseline = make_report([a, b, c], 50, 6) // a 不变, b 和 c 存在
 
-  let diff = diff_reports(current, baseline)
+  let diff = @analyze.diff_reports(current, baseline)
 
   inspect(diff.added.length(), content="1") // d
   inspect(diff.removed.length(), content="2") // b, c

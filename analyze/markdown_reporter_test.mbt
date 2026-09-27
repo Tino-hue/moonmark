@@ -37,12 +37,12 @@ test "markdown_report overview table has key metrics" {
     warn("DEPRECATED-001", "old fn"),
     info("LICENSE-002", "missing license"),
   ]
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=diags,
     overall_score=65,
     node_count=5,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.has_prefix("# MoonBit Depsight Report"))
   assert_true(s.contains("## Overview"))
@@ -59,7 +59,7 @@ test "markdown_report overview table has key metrics" {
 test "markdown_report health scores table" {
   let graph = make_graph("root", "1.0.0")
   let scores = [
-    HealthScore::new(
+    @analyze.HealthScore::new(
       "root@1.0.0",
       90,
       freshness=95,
@@ -68,7 +68,7 @@ test "markdown_report health scores table" {
       size_reasonableness=80,
       activity=90,
     ),
-    HealthScore::new(
+    @analyze.HealthScore::new(
       "lib@1.0.0",
       70,
       freshness=60,
@@ -78,12 +78,12 @@ test "markdown_report health scores table" {
       activity=50,
     ),
   ]
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     health_scores=scores,
     overall_score=80,
     node_count=2,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("## Health Scores"))
   assert_true(
@@ -98,8 +98,8 @@ test "markdown_report health scores table" {
 ///|
 test "markdown_report no health scores skips section" {
   let graph = make_graph("root", "1.0.0")
-  let report = AnalysisReport::new(overall_score=85, node_count=1)
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let report = @analyze.AnalysisReport::new(overall_score=85, node_count=1)
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(!s.contains("## Health Scores"))
 }
@@ -114,12 +114,12 @@ test "markdown_report diagnostics grouped by level" {
     warn("LICENSE-001", "GPL"),
     info("LICENSE-002", "missing"),
   ]
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=diags,
     overall_score=50,
     node_count=3,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("## Diagnostics"))
   assert_true(s.contains("### Critical"))
@@ -136,12 +136,12 @@ test "markdown_report diagnostics grouped by level" {
 test "markdown_report only critical hides other sections" {
   let graph = make_graph("root", "1.0.0")
   let diags = [crit("CYCLE-001", "cycle")]
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=diags,
     overall_score=30,
     node_count=2,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("### Critical"))
   assert_true(!s.contains("### Warning"))
@@ -153,8 +153,8 @@ test "markdown_report only critical hides other sections" {
 ///|
 test "markdown_report no diagnostics shows clean" {
   let graph = make_graph("root", "1.0.0")
-  let report = AnalysisReport::new(overall_score=100, node_count=1)
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let report = @analyze.AnalysisReport::new(overall_score=100, node_count=1)
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("## Diagnostics"))
   assert_true(s.contains("No issues found."))
@@ -171,12 +171,12 @@ test "markdown_report diagnostic with suggestions" {
   let d = warn("LICENSE-001", "GPL")
     .with_suggestion("Replace with MIT-licensed alternative")
     .with_suggestion("Add license exception")
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[d],
     overall_score=70,
     node_count=1,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("Replace with MIT-licensed alternative"))
   assert_true(s.contains("Add license exception"))
@@ -189,8 +189,8 @@ test "markdown_report diagnostic with suggestions" {
 ///|
 test "markdown_report dependency tree in code block" {
   let graph = make_graph("my-app", "2.0.0")
-  let report = AnalysisReport::new(overall_score=95, node_count=1)
-  let s = render_markdown_report(report, graph, "my-app@2.0.0")
+  let report = @analyze.AnalysisReport::new(overall_score=95, node_count=1)
+  let s = @analyze.render_markdown_report(report, graph, "my-app@2.0.0")
 
   assert_true(s.contains("## Dependency Tree"))
   assert_true(s.contains("```"))
@@ -204,13 +204,13 @@ test "markdown_report long node_id truncated to last segment" {
   let graph = make_graph("root", "1.0.0")
   // 构造一个超长 node_id（>30 字符，含 /）
   let long_id = "very-long-organization-name/very-long-package-name@1.0.0"
-  let scores = [HealthScore::new(long_id, 80)]
-  let report = AnalysisReport::new(
+  let scores = [@analyze.HealthScore::new(long_id, 80)]
+  let report = @analyze.AnalysisReport::new(
     health_scores=scores,
     overall_score=85,
     node_count=1,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   // 应该被截断为包名的最后一段（@version 之前？不，找的是最后一个 /）
   // 即 "very-long-package-name@1.0.0"
@@ -226,13 +226,13 @@ test "markdown_report long node_id truncated to last segment" {
 ///|
 test "markdown_report short node_id unchanged" {
   let graph = make_graph("root", "1.0.0")
-  let scores = [HealthScore::new("short@1.0.0", 90)]
-  let report = AnalysisReport::new(
+  let scores = [@analyze.HealthScore::new("short@1.0.0", 90)]
+  let report = @analyze.AnalysisReport::new(
     health_scores=scores,
     overall_score=90,
     node_count=1,
   )
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("| short@1.0.0 | 90 |"))
 }
@@ -242,8 +242,8 @@ test "markdown_report short node_id unchanged" {
 ///|
 test "markdown_report has footer" {
   let graph = make_graph("root", "1.0.0")
-  let report = AnalysisReport::new(overall_score=100, node_count=1)
-  let s = render_markdown_report(report, graph, "root@1.0.0")
+  let report = @analyze.AnalysisReport::new(overall_score=100, node_count=1)
+  let s = @analyze.render_markdown_report(report, graph, "root@1.0.0")
 
   assert_true(s.contains("---"))
   assert_true(s.contains("Generated by MoonBit Depsight"))

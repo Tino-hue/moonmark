@@ -1,8 +1,8 @@
 ///|
 test "run analysis on empty graph" {
   let graph = @graph.DependencyGraph::new()
-  let metas : Map[String, NodeMeta] = Map([])
-  let report = run_analysis(graph, metas)
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let report = @analyze.run_analysis(graph, metas)
   inspect(report.node_count, content="0")
   inspect(report.overall_score, content="100")
   inspect(report.diagnostics.length(), content="0")
@@ -18,8 +18,8 @@ test "run analysis detects cycle" {
   graph.add_edge("B", "1.0.0", "C", "1.0.0")
   graph.add_edge("C", "1.0.0", "A", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
-  let report = run_analysis(graph, metas)
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let report = @analyze.run_analysis(graph, metas)
   inspect(report.node_count, content="3")
   assert_true(report.diagnostics.length() > 0)
 }
@@ -29,10 +29,10 @@ test "run analysis with high risk license" {
   let graph = @graph.DependencyGraph::new()
   graph.add_node("pkg", "1.0.0", 0)
 
-  let metas : Map[String, NodeMeta] = {
-    "pkg@1.0.0": NodeMeta::new(license=Some("GPL-3.0")),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "pkg@1.0.0": @analyze.NodeMeta::new(license=Some("GPL-3.0")),
   }
-  let report = run_analysis(graph, metas)
+  let report = @analyze.run_analysis(graph, metas)
   inspect(report.node_count, content="1")
 
   let mut found = false
@@ -49,10 +49,12 @@ test "run analysis with deprecated apis" {
   let graph = @graph.DependencyGraph::new()
   graph.add_node("pkg", "1.0.0", 0)
 
-  let metas : Map[String, NodeMeta] = {
-    "pkg@1.0.0": NodeMeta::new(deprecated_apis=[DeprecatedApi::new("old_fn")]),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "pkg@1.0.0": @analyze.NodeMeta::new(deprecated_apis=[
+      @analyze.DeprecatedApi::new("old_fn"),
+    ]),
   }
-  let report = run_analysis(graph, metas)
+  let report = @analyze.run_analysis(graph, metas)
 
   let mut found = false
   for d in report.diagnostics {
@@ -72,11 +74,11 @@ test "run analysis overall score" {
   // 给两节点真实 self_size；若无 size，size_reasonableness 会走 None→80
   // 而不是占位时代码误给的 Some(0)→100。用真实值时 F02 传递 size = self_size
   //（无依赖图边），于是 size_reasonableness=100（<10KB）。
-  let metas : Map[String, NodeMeta] = {
-    "a@1.0.0": NodeMeta::new(license=Some("MIT"), self_size=2048),
-    "b@2.0.0": NodeMeta::new(license=Some("MIT"), self_size=1024),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "a@1.0.0": @analyze.NodeMeta::new(license=Some("MIT"), self_size=2048),
+    "b@2.0.0": @analyze.NodeMeta::new(license=Some("MIT"), self_size=1024),
   }
-  let report = run_analysis(graph, metas)
+  let report = @analyze.run_analysis(graph, metas)
   inspect(report.health_scores.length(), content="2")
   inspect(report.overall_score, content="98")
   // 两节点无依赖边，传递体积 = 自身体积；Top 5 罪犯应为 2 条
@@ -94,11 +96,11 @@ test "render report contains summary" {
   let graph = @graph.DependencyGraph::new()
   graph.add_node("pkg", "1.0.0", 0)
 
-  let metas : Map[String, NodeMeta] = {
-    "pkg@1.0.0": NodeMeta::new(license=Some("MIT")),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "pkg@1.0.0": @analyze.NodeMeta::new(license=Some("MIT")),
   }
-  let report = run_analysis(graph, metas)
-  let text = render_report(report)
+  let report = @analyze.run_analysis(graph, metas)
+  let text = @analyze.render_report(report)
   assert_true(text.contains("MoonBit Depsight Analysis Report"))
   assert_true(text.contains("1 nodes analyzed"))
   assert_true(text.contains("Overall Health Score"))

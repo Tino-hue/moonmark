@@ -303,7 +303,7 @@ test "find_cycle detects three node cycle" {
 
   let cycle = graph.find_cycle()
   assert_true(cycle.length() > 0)
-  assert_true(array_contains(cycle, "A@1.0.0"))
-  assert_true(array_contains(cycle, "B@1.0.0"))
-  assert_true(array_contains(cycle, "C@1.0.0"))
+  assert_true(@graph.array_contains(cycle, "A@1.0.0"))
+  assert_true(@graph.array_contains(cycle, "B@1.0.0"))
+  assert_true(@graph.array_contains(cycle, "C@1.0.0"))
 }

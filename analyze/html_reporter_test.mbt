@@ -7,12 +7,12 @@ test "render_html_report contains key sections" {
   graph.add_edge("root", "1.0.0", "a", "1.0.0")
   graph.add_edge("root", "1.0.0", "b", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = {
-    "root@1.0.0": NodeMeta::new(license=Some("MIT")),
-    "a@1.0.0": NodeMeta::new(license=Some("GPL-3.0")),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "root@1.0.0": @analyze.NodeMeta::new(license=Some("MIT")),
+    "a@1.0.0": @analyze.NodeMeta::new(license=Some("GPL-3.0")),
   }
-  let report = run_analysis(graph, metas)
-  let html = render_html_report(report, graph, "root@1.0.0")
+  let report = @analyze.run_analysis(graph, metas)
+  let html = @analyze.render_html_report(report, graph, "root@1.0.0")
 
   assert_true(html.contains("<!DOCTYPE html>"))
   assert_true(html.contains("MoonBit Depsight"))
@@ -28,11 +28,11 @@ test "render_html_report with no diagnostics shows no issues" {
   let graph = @graph.DependencyGraph::new()
   graph.add_node("pkg", "1.0.0", 0)
 
-  let metas : Map[String, NodeMeta] = {
-    "pkg@1.0.0": NodeMeta::new(license=Some("MIT")),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "pkg@1.0.0": @analyze.NodeMeta::new(license=Some("MIT")),
   }
-  let report = run_analysis(graph, metas)
-  let html = render_html_report(report, graph, "pkg@1.0.0")
+  let report = @analyze.run_analysis(graph, metas)
+  let html = @analyze.render_html_report(report, graph, "pkg@1.0.0")
 
   assert_true(html.contains("No issues found"))
 }
@@ -44,7 +44,7 @@ test "render_html_report escapes html in messages" {
     "Package <script>alert(1)</script> is unsafe",
     ["pkg@1.0.0"],
   )
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
     overall_score=50,
     node_count=1,
@@ -52,7 +52,7 @@ test "render_html_report escapes html in messages" {
   let graph = @graph.DependencyGraph::new()
   graph.add_node("pkg", "1.0.0", 0)
 
-  let html = render_html_report(report, graph, "pkg@1.0.0")
+  let html = @analyze.render_html_report(report, graph, "pkg@1.0.0")
 
   assert_true(html.contains("&lt;script&gt;"))
   assert_true(html.contains("&lt;/script&gt;"))
@@ -68,9 +68,9 @@ test "render_html_report with critical diagnostics" {
   graph.add_edge("A", "1.0.0", "B", "1.0.0")
   graph.add_edge("B", "1.0.0", "A", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
-  let report = run_analysis(graph, metas)
-  let html = render_html_report(report, graph, "A@1.0.0")
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let report = @analyze.run_analysis(graph, metas)
+  let html = @analyze.render_html_report(report, graph, "A@1.0.0")
 
   assert_true(html.contains("diag-critical"))
   assert_true(html.contains("CYCLE-001"))
@@ -79,16 +79,16 @@ test "render_html_report with critical diagnostics" {
 ///|
 test "render_html_report has score coloring" {
   let diag = @report.Diagnostic::info("INFO-001", "No license", ["pkg@1.0.0"])
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
-    health_scores=[HealthScore::new("pkg@1.0.0", 90)],
+    health_scores=[@analyze.HealthScore::new("pkg@1.0.0", 90)],
     overall_score=90,
     node_count=1,
   )
   let graph = @graph.DependencyGraph::new()
   graph.add_node("pkg", "1.0.0", 0)
 
-  let html = render_html_report(report, graph, "pkg@1.0.0")
+  let html = @analyze.render_html_report(report, graph, "pkg@1.0.0")
 
   assert_true(html.contains("score-good"))
 }
@@ -100,9 +100,9 @@ test "render_html_report has interactive tree" {
   graph.add_node("child", "1.0.0", 1)
   graph.add_edge("root", "1.0.0", "child", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
-  let report = run_analysis(graph, metas)
-  let html = render_html_report(report, graph, "root@1.0.0")
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let report = @analyze.run_analysis(graph, metas)
+  let html = @analyze.render_html_report(report, graph, "root@1.0.0")
 
   assert_true(html.contains("<details"))
   assert_true(html.contains("<summary>"))
@@ -115,9 +115,9 @@ test "render_html_report embeds interactive dependency graph" {
   graph.add_node("child", "1.0.0", 1)
   graph.add_edge("root", "1.0.0", "child", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = Map([])
-  let report = run_analysis(graph, metas)
-  let html = render_html_report(report, graph, "root@1.0.0")
+  let metas : Map[String, @analyze.NodeMeta] = Map([])
+  let report = @analyze.run_analysis(graph, metas)
+  let html = @analyze.render_html_report(report, graph, "root@1.0.0")
 
   // A6：canvas 元素 + 内联 force-directed 脚本 + 数据注入常量
   assert_true(html.contains("Interactive Dependency Graph"))

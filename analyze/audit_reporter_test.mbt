@@ -3,11 +3,11 @@ test "render_audit_report with no diagnostics" {
   let graph = @graph.DependencyGraph::new()
   graph.add_node("root", "1.0.0", 0)
 
-  let metas : Map[String, NodeMeta] = {
-    "root@1.0.0": NodeMeta::new(license=Some("MIT")),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "root@1.0.0": @analyze.NodeMeta::new(license=Some("MIT")),
   }
-  let report = run_analysis(graph, metas)
-  let text = render_audit_report(report)
+  let report = @analyze.run_analysis(graph, metas)
+  let text = @analyze.render_audit_report(report)
 
   assert_true(text.contains("Audit"))
   assert_true(text.contains("No issues found"))
@@ -25,12 +25,12 @@ test "render_audit_report groups by level" {
   graph.add_edge("B", "1.0.0", "C", "1.0.0")
   graph.add_edge("C", "1.0.0", "A", "1.0.0")
 
-  let metas : Map[String, NodeMeta] = {
-    "A@1.0.0": NodeMeta::new(license=Some("GPL-3.0")),
-    "B@1.0.0": NodeMeta::new(license=None),
+  let metas : Map[String, @analyze.NodeMeta] = {
+    "A@1.0.0": @analyze.NodeMeta::new(license=Some("GPL-3.0")),
+    "B@1.0.0": @analyze.NodeMeta::new(license=None),
   }
-  let report = run_analysis(graph, metas)
-  let text = render_audit_report(report)
+  let report = @analyze.run_analysis(graph, metas)
+  let text = @analyze.render_audit_report(report)
 
   assert_true(text.contains("Critical"))
   assert_true(text.contains("Warning"))
@@ -44,14 +44,14 @@ test "render_audit_report shows suggestions" {
   let diag = @report.Diagnostic::warning("DEP-001", "Outdated dependency", [
     "pkg@1.0.0",
   ]).with_suggestion("Upgrade to pkg@2.0.0")
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
-    health_scores=[HealthScore::new("pkg@1.0.0", 70, freshness=60)],
+    health_scores=[@analyze.HealthScore::new("pkg@1.0.0", 70, freshness=60)],
     overall_score=70,
     node_count=1,
   )
 
-  let text = render_audit_report(report)
+  let text = @analyze.render_audit_report(report)
   assert_true(text.contains("DEP-001"))
   assert_true(text.contains("Outdated dependency"))
   assert_true(text.contains("Upgrade to pkg@2.0.0"))
@@ -65,27 +65,27 @@ test "render_audit_report shows path info" {
     "Circular dependency detected",
     ["A@1.0.0", "B@1.0.0", "A@1.0.0"],
   )
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
     overall_score=0,
     node_count=2,
   )
 
-  let text = render_audit_report(report)
+  let text = @analyze.render_audit_report(report)
   assert_true(text.contains("A@1.0.0 -> B@1.0.0 -> A@1.0.0"))
 }
 
 ///|
 test "render_audit_json is valid structure" {
   let diag = @report.Diagnostic::warning("DEP-001", "Outdated", ["pkg@1.0.0"])
-  let report = AnalysisReport::new(
+  let report = @analyze.AnalysisReport::new(
     diagnostics=[diag],
-    health_scores=[HealthScore::new("pkg@1.0.0", 80)],
+    health_scores=[@analyze.HealthScore::new("pkg@1.0.0", 80)],
     overall_score=80,
     node_count=1,
   )
 
-  let json = render_audit_json(report)
+  let json = @analyze.render_audit_json(report)
   assert_true(json.contains("\"overall_score\":80"))
   assert_true(json.contains("\"node_count\":1"))
   assert_true(json.contains("\"diagnostics\":["))
@@ -97,9 +97,9 @@ test "render_audit_json is valid structure" {
 
 ///|
 test "render_audit_json with empty report" {
-  let report = AnalysisReport::new()
+  let report = @analyze.AnalysisReport::new()
 
-  let json = render_audit_json(report)
+  let json = @analyze.render_audit_json(report)
   assert_true(json.contains("\"overall_score\":100"))
   assert_true(json.contains("\"diagnostics\":[]"))
   assert_true(json.contains("\"health_scores\":[]"))
